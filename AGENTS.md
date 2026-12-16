@@ -109,8 +109,6 @@ decisions: [`doc/implementation-notes.md`](doc/implementation-notes.md).
 
 ## Compliance carve-outs
 
-- `skill:keyboard-help-sections`: `HessLawScreen` has no sliders; it only imports non-slider helpers (`checkbox`, `comboBox`, `heading`, `note`) from the shared `common/view/ControlFactory.ts`, which also defines `numberControl` for the other three screens.
-
 Every colour is in `CalorimetryLabColors.ts`. Liquid tints are mixed from profile colours at
 runtime (`Color.interpolateRGBA` in `common/view/liquidTint.ts`), and the Hess sum's struck-out
 species take the cancelled colour's CSS at render time.

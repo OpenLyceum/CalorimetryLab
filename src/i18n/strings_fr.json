@@ -18,8 +18,6 @@
     "millilitersPattern": "{{value}} mL",
     "molarPattern": "{{value}} M",
     "kilojoulesPerDegreePattern": "{{value}} kJ/°C",
-    "kilojoulesPattern": "{{value}} kJ",
-    "timePattern": "t = {{value}} s",
     "chartTitle": "Température en fonction du temps",
     "xAxis": "Temps (s)",
     "yAxis": "Température (°C)",
@@ -91,7 +89,6 @@
     "limitingMetal": "Mg est limitant",
     "limitingBoth": "aucun n’est en excès",
     "limitingSolid": "tout se dissout",
-    "progressPattern": "Réaction terminée à {{value}} %",
     "temperatureProblemPattern": "Ce mélange atteindrait {{temperature}} °C, hors de l’intervalle de {{min}} à {{max}} °C que couvre le modèle (eau liquide, sans évaporation). Modifiez les quantités ou la température de départ.",
     "solubilityProblemPattern": "Trop de solide : à {{temperature}} °C, seuls {{solubility}} g de {{species}} se dissolvent dans 100 g d’eau, et il en faut ici {{amount}} g. Mettez moins de solide, plus d’eau ou partez plus chaud.",
     "names": {

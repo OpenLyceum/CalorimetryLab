@@ -18,8 +18,6 @@
     "millilitersPattern": "{{value}} mL",
     "molarPattern": "{{value}} M",
     "kilojoulesPerDegreePattern": "{{value}} kJ/°C",
-    "kilojoulesPattern": "{{value}} kJ",
-    "timePattern": "t = {{value}} s",
     "chartTitle": "Temperature against time",
     "xAxis": "Time (s)",
     "yAxis": "Temperature (°C)",
@@ -91,7 +89,6 @@
     "limitingMetal": "Mg is limiting",
     "limitingBoth": "neither is in excess",
     "limitingSolid": "all of it dissolves",
-    "progressPattern": "Reaction {{value}} % complete",
     "temperatureProblemPattern": "This mix would reach {{temperature}} °C, outside the {{min}} to {{max}} °C the model covers (liquid water, no boiling off). Change the amounts or the starting temperature.",
     "solubilityProblemPattern": "Too much solid: at {{temperature}} °C only {{solubility}} g of {{species}} dissolves in 100 g of water, and this needs {{amount}} g. Use less solid, more water or a warmer start.",
     "names": {

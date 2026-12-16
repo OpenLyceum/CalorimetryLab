@@ -6,6 +6,9 @@ How the code is organised and why. The chemistry is in [`model.md`](model.md).
 
 ```
 src/
+  CalorimetryLabConstants.ts, CalorimetryLabColors.ts
+  preferences/       calorimetryLabQueryParameters (?calculations=), PreferencesModel, PreferencesNode
+  common/TimeModel.ts (template-owned, options API)
   common/model/      ThermalNetwork, TemperatureRecord, extrapolation, ExperimentPhase, timeScale
   common/view/       TemperatureChartNode, ThermometerReadoutNode, FoamCupNode, ControlFactory,
                      RichTextLines, liquidTint, formatValues, createTimeControl, disposeChildren
@@ -24,9 +27,10 @@ engine, the temperature record, the extrapolation and the chart.
 
 - **Lumped bodies, not a field.** HeatTransfer in this fleet simulates conduction as a field on
   the GPU. A calorimeter only needs a few well-stirred bodies, so `ThermalNetwork` integrates a
-  small ODE system. RK4 in substeps of at most τ_min/10 keeps it stable at any frame step and
-  accurate to about 10⁻⁵ °C, and it conserves Σ C·T exactly when insulated. That conservation is
-  what makes q(sample) + q(water) = 0 J show on screen.
+  small ODE system (validating equal capacity/temperature lengths, positive finite capacities,
+  finite temperatures, and in-range link indices). RK4 in substeps of at most τ_min/10 keeps it
+  stable at any frame step and accurate to about 10⁻⁵ °C, and it conserves Σ C·T exactly when
+  insulated. That conservation is what makes q(sample) + q(water) = 0 J show on screen.
 - **Heat from reactions by extent, not by rate.** A reaction step computes the change in the
   analytic extent ξ(t) and delivers −ΔH·Δξ as a constant power over the step. The heat delivered
   over a trial is then exact, independent of frame rate and time speed, so the analysis recovers
@@ -92,6 +96,24 @@ engine, the temperature record, the extrapolation and the chart.
 - **Colours and tints.** Exothermic is warm (orange/red), endothermic cool (blue), in arrows and
   tints alike. A solution warming because of an exothermic reaction turns toward the exothermic
   colour.
+- **Preferences & timing.** `src/preferences/calorimetryLabQueryParameters.ts` exposes
+  `?calculations=false` (also a preference in `CalorimetryLabPreferencesModel`) to hide worked
+  calculations across all four screens. The three calorimeter models compose the template-owned
+  `src/common/TimeModel.ts` (`new TimeModel({ initiallyPlaying: true })`).
+
+## Disposal & testing
+
+- Screen models and views live for the lifetime of the sim; `pdomOrder` is set on wrapper nodes
+  rather than directly on `ScreenView`. Dynamic children rebuilt at runtime in
+  `EnthalpyDiagramNode` are cleared via `src/common/view/disposeChildren.ts`. `TimeModel` and
+  `TemperatureRecord` also implement `dispose()`.
+- Unit and leak tests (`npm test`, Vitest): `tests/common/`, `tests/specific-heat/`,
+  `tests/coffee-cup/`, `tests/bomb/`, `tests/hess-law/`, `tests/TimeModel.test.ts`, and
+  `tests/memory-leak.test.ts`.
+- Browser, soak, fuzz, and architecture suites: `tests/browser/review-regressions.spec.ts`
+  (`npm run test:browser`), `tests/soak/headless.soak.ts` and `tests/soak/browser.spec.ts`
+  (`npm run test:soak`), `tests/fuzz/fuzz.spec.ts` (`npm run test:fuzz`), and
+  `tests/architecture.node-test.ts` / `tests/biome-plugins.node-test.ts` (`npm run test:architecture`).
 
 ## Possible extensions
 

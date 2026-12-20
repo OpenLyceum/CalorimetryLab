@@ -1,9 +1,30 @@
-# Calorimetry Lab: model
+# Calorimetry Lab — Model
 
-The chemistry and physics behind the four screens, for teachers and developers. Dilute aqueous
-solutions are treated as water: density 1.00 g/mL and specific heat 4.184 J/(g·°C). Enthalpies are
-standard values at 25 °C; none of them change with temperature over the few degrees a trial
-spans.
+For trial state, chart sampling and tests, see the [implementation notes](implementation-notes.md).
+
+## Overview
+
+**Specific Heat** follows a hot metal and cooler water until their temperatures converge.
+**Coffee Cup** uses the temperature change and limiting reagent to infer a molar enthalpy.
+**Bomb Calorimeter** uses a calibration burn to measure combustion energy at constant volume.
+**Hess's Law** lets students reverse and scale equations, see what cancels and compare
+the enthalpy ladder with a route through the elements.
+
+## Quantities and units
+
+Ranges include both endpoints. The last column gives the starting setup.
+
+| Screen | Adjustable quantities | Defaults |
+|---|---|---|
+| Specific Heat | Sample 10–200 g at 40–100 °C, water 50–250 g at 10–40 °C | Copper, 50 g at 100 °C, water 100 g at 20 °C, insulated |
+| Coffee Cup | Each solution 25–100 mL at 0.5–2 M, initial temperature 15–30 °C | HCl and NaOH, 50 mL each at 1 M and 22 °C |
+| Coffee Cup solids | Salt 1–10 g in 50–200 mL water, or Mg 0.05–0.60 g in acid | 5 g in 100 mL, or 0.25 g Mg |
+| Bomb Calorimeter | Pellet 0.5–1.5 g, entered heat capacity 5–15 kJ/°C | Calibrate, 1 g benzoic acid, 10.00 kJ/°C. Measure starts with sucrose. |
+| Hess's Law | Forward or reverse, factors ½, 1, 2, 3 | Carbon monoxide, all steps forward at ×1 |
+
+Coffee Cup and Bomb Calorimeter start ideal with extrapolation selected.
+Slow, normal and fast advance 1, 4 and 15 simulated seconds per second on the first two
+screens, or 2, 10 and 40 on the bomb.
 
 ## Heat flow
 
@@ -30,8 +51,8 @@ similar time. The room is at 22 °C (25 °C on the bomb screen).
 
 ## Specific heat
 
-Specific heats (J/(g·°C)) are CRC Handbook values at 25 °C, as in OpenStax *Chemistry 2e*
-Table 5.1. Densities (g/cm³) only size the block.
+Specific heats in J/(g·°C) use the CRC values recorded in `Samples.ts` at 25 °C.
+Densities in g/cm³ only set the drawn block size.
 
 | Sample | c | Density |
 |---|---|---|
@@ -55,7 +76,7 @@ c = −q_water / (m ΔT_sample).
 
 ## Coffee-cup calorimetry
 
-The calorimeter runs at constant pressure, so the heat measured is ΔH.
+At constant pressure the reaction enthalpy is the negative of the heat taken up by an isolated cup and its contents.
 
 | Reaction | ΔH (kJ/mol) | Per mole of | Source |
 |---|---|---|---|
@@ -73,7 +94,7 @@ The calorimeter runs at constant pressure, so the heat measured is ΔH.
 - **Mass of solution.** The liquids at 1.00 g/mL plus any solid that dissolves. The hydrogen that
   escapes is ignored.
 - **Kinetics.** After mixing, the extent follows ξ(t) = n(1 − e^(−t/τ)), with τ = 3 s for
-  neutralization, 8–12 s for dissolving and 15 s for magnesium. The heat −ΔH·Δξ goes into the
+  neutralization, 10 s for NH₄NO₃, 12 s for KNO₃, 8 s for the other salts and 15 s for magnesium. The heat −ΔH·Δξ goes into the
   solution each step.
 - **Calculation.** q_soln = m c ΔT; q_cup = C_cup ΔT for a non-ideal cup; q_rxn = −(q_soln +
   q_cup); ΔH = q_rxn / n. A worked example: 50.0 mL of 1.00 M HCl plus 50.0 mL of 1.00 M NaOH
@@ -87,44 +108,24 @@ The calorimeter runs at constant pressure, so the heat measured is ΔH.
 The model treats the solution as liquid water with no evaporation and no latent heat, and counts
 every gram of salt as dissolved. Mix is unavailable, with a note saying why, when a setup would
 leave that range. A trial's temperature stays between its start, the ideal-cup final temperature
-T_f = T_i − ΔH·n / (m c), and (in a leaky cup) the 22 °C room, so those three bound every run.
+T_f = T_i − 1000 ΔH·n / (m c) for ΔH in kJ/mol, and (in a leaky cup) the 22 °C room, so those three bound every run.
 
-- **Temperature.** All of them must lie between 0 °C and 60 °C. At 60 °C water's vapour pressure
-  is about 20 kPa: the hydrogen escaping from Mg + HCl leaves saturated with water vapour
-  (0.25 mol of H₂O per mole of H₂, about 11 kJ per mole of Mg, 2 % of ΔH), and an open foam cup
-  of hot solution is no longer safe to handle. Above that the missing latent heat makes the
-  answer visibly wrong. Example: 0.60 g of Mg in 25 mL of 2.0 M HCl from 22 °C would reach
-  130 °C, so it is refused. Strong NaOH solutions (10 g in 50 mL from above about 16 °C) are
-  refused for the same reason. The coldest any allowed setup gets is 2 °C (10 g of NH₄NO₃ in
-  50 mL from 15 °C), so the lower limit never binds.
-- **Solubility.** At the coldest temperature of the run, the salt per 100 g of water must not
-  exceed its solubility. Only KNO₃ can exceed it within the ranges (up to 20 g per 100 g of
-  water). Its solubility is interpolated linearly in the manufacturer's table (Haifa Group
-  product catalogue, potassium nitrate: 13.9 g at 0 °C, 21.2 g at 10 °C, 31.6 g at 20 °C;
-  Fertilizers Europe's storage guide gives 13.3 g at 0 °C and 31.6 g at 20 °C) and held at
-  31.6 g above 20 °C. Example: 10 g in 50 mL from 15 °C would cool to 1.3 °C, where only
-  14.8 g per 100 g dissolve, so it is refused. In 50 mL from 15 °C the limit is about 8.2 g.
-  The other salts stay well under their solubility at 0 °C (NH₄Cl, the least soluble, still
-  takes 29 g per 100 g of water).
+- **Temperature.** All three temperatures must be within 0–60 °C. For example, 0.60 g Mg
+  in 25 mL of 2 M HCl starting at 22 °C would reach about 130 °C. Mix is disabled.
+- **Solubility.** Only KNO₃ has a saturation check. The Haifa Group table gives 13.9, 21.2
+  and 31.6 g per 100 g water at 0, 10 and 20 °C. The model interpolates linearly at the
+  lowest of the three temperatures and holds the last value above 20 °C. For 10 g in
+  50 mL starting at 15 °C the predicted final temperature is about 1.3 °C. The resulting
+  limit of about 14.8 g per 100 g water falls short of the required 20 g.
 
 ### Extrapolating ΔT
 
-In a real cup the reaction takes time and heat leaks out meanwhile, so the peak temperature is
-too low. Once the reaction is over the temperature drifts slowly toward room temperature. The sim
-fits a least-squares line to that drift over a fixed 30 s window that opens nine reaction time
-constants after mixing (27 s for neutralization, 135 s for magnesium), when the reaction is
-99.99 % complete, and evaluates the line at t = 0. That gives the temperature an instantaneous
-reaction would have reached.
-
-The drift is really an exponential approach to room temperature (C/G ≈ 1100 s for the leaky
-cup), so the window has to stay fixed. A window that grew with the run would follow the curve
-further and further from the start: the old later-half-of-the-drift fit gave −55.0, −49.1 and
-−37.2 kJ/mol for HCl + NaOH at 300, 900 and 1800 s. Once its window has been recorded, the line
-is kept as it is, so neither later drift nor the record's thinning moves it. In an ideal cup the
-line is flat and the result is the plateau to within 0.06 %. In a leaky cup started at room
-temperature the result is within 0.5 % of the accepted ΔH, against 1.6 to 9.3 % for the peak.
-Started 8 °C from room temperature the cup drifts before the reaction does, and the straight line
-misses by up to 1.6 % (the peak by up to 15 %).
+A leaky cup exchanges heat even while the reaction proceeds. The simulation fits a straight
+line by least squares to 30 s of drift starting nine reaction time constants after mixing
+(27 s for neutralization, 135 s for magnesium). The fitted temperature at t = 0 estimates the
+temperature after instantaneous mixing. Until the fit is available the calculation uses the
+reaction peak. Room drift is exponential, so this correction is approximate. Moving the fit
+window later would change the answer even for the same trial.
 
 ## Bomb calorimetry
 
@@ -132,10 +133,10 @@ The bomb has a fixed volume, so the heat it measures is the change in internal e
 enthalpy follows from
 
 ```
-ΔcH = ΔcU + Δn(gas)·RT,   R = 8.314 J/(mol·K), T = 298.15 K
+ΔcH = ΔcU + Δn(gas)·RT,   R = 8.314462618 J/(mol·K), T = 298.15 K
 ```
 
-where Δn(gas) counts moles of gas in the products minus the reactants, with water liquid.
+Divide the RT term by 1000 for kJ/mol. Here Δn(gas) counts moles of gas in the products minus the reactants, with water liquid.
 
 | Sample | Formula | M (g/mol) | Δn(gas) | Value used |
 |---|---|---|---|---|
@@ -149,19 +150,15 @@ where Δn(gas) counts moles of gas in the products minus the reactants, with wat
 of water (8368 J/°C) plus 1832 J/°C of hardware, so C_cal = 10.20 kJ/°C. Burning 1.000 g of
 benzoic acid raises the water by 26.434 / 10.20 = 2.592 °C.
 
-The sample burns in a few seconds, but the heat then spreads from the bomb into the water with a
-time constant of 1 / (G (1/C_bomb + 1/C_water)) ≈ 33 s. A calibration is therefore only offered
-400 s after ignition (12 time constants), when the water holds the heat. With Extrapolate ΔT on,
-it also waits for the drift line, fitted from 400 s to 430 s. Before then ΔT is too small and
-C_cal = q/ΔT is far too large: 66 kJ/°C at 7 s, when the burn is 99 % done, and still 12.2 kJ/°C
-at 60 s. "Use This C_cal" saves exactly the value the calculation shows. A value outside the
-5–15 kJ/°C the C_cal control accepts is refused rather than clamped. An ideal jacket calibrates
-to 10.200 kJ/°C. A leaky jacket calibrates to 10.18 kJ/°C with the extrapolation (the
-straight-line method slightly over-corrects for the heat lost while the water was rising) and to
-10.40 kJ/°C from the uncorrected peak.
+The burned fraction is 1 − exp(−t/1.5 s). The hardware and water equilibrate more slowly,
+with an insulated time constant 1 / [G (1/C_bomb + 1/C_water)] ≈ 33 s. A calibration requires
+at least 400 s after ignition. With extrapolation selected, it also requires a line fitted
+over 400–430 s and evaluated at ignition. A smaller, premature ΔT would overestimate
+C_cal = (26.434 kJ/g) m / ΔT.
 
-Simplifications: the heat from the fuse wire, the formation of nitric acid from trapped N₂, and
-the departure from standard states inside the bomb (the Washburn corrections) are all ignored.
+Measure uses the entered or saved C_cal. Then q_rxn = −C_cal ΔT in kJ and ΔcU = q_rxn / (m/M).
+The starting 10.00 kJ/°C underestimates the energy magnitude by about 2% in an ideal jacket.
+Benzoic acid is also available in Measure as a calibration check.
 
 ## Hess's law
 
@@ -177,8 +174,7 @@ Enthalpies of formation ΔHf° (kJ/mol, 25 °C) are from the NIST Chemistry WebB
 | CH₄(g) | −74.6 | SO₃(g) | −395.7 |
 
 Every step's ΔH is computed from this table, so the Hess route and the formation route agree
-exactly. With one-decimal data, the combustion of methane comes out −890.5 kJ/mol, against the
-−890.4 kJ/mol quoted from more precise values.
+to the precision shown. For example, methane combustion gives −890.5 kJ/mol.
 
 | Puzzle | Target | ΔH (kJ) | Solution |
 |---|---|---|---|
@@ -198,3 +194,26 @@ the smaller amount cancels. It is struck out on each side, and the rest stays as
 unstruck term. In the solved carbon-monoxide puzzle the left has 1 O₂ and the right 1/2 O₂, so
 the left reads "1/2 O₂ + ~~1/2 O₂~~" and the right "~~1/2 O₂~~". The unstruck terms are exactly
 the net equation.
+
+## Simplifications and assumptions
+
+Each body has one temperature. The model assigns solutions the density (1.00 g/mL) and
+specific heat (4.184 J/(g·°C)) of water and holds the 25 °C enthalpies constant. It ignores
+evaporation, partial dissolution, the mass lost as hydrogen, fuse-wire heat, nitric acid
+formation and corrections from bomb conditions to standard states. Conductances and
+reaction times describe the simulated apparatus.
+
+## References
+
+- *CRC Handbook of Chemistry and Physics*, specific heats and “Enthalpy of Solution of
+  Electrolytes”. [OpenStax Chemistry 2e, Table 5.1](https://openstax.org/books/chemistry-2e/pages/5-1-energy-basics)
+  covers a subset and rounds lead to 0.130. The simulation uses 0.129.
+- `CoffeeCupReactions.ts` records the aqueous formation data used above and the Haifa Group
+  potassium nitrate product catalogue values. No edition is recorded for the ionic data.
+- [NIST SRM 39j certificate](https://tsapps.nist.gov/srmext/certificates/39j.pdf) for benzoic acid,
+  [NIST Chemistry WebBook](https://webbook.nist.gov/chemistry/) for combustion and formation
+  enthalpies, and OpenStax *Chemistry 2e*, Appendix G for thermodynamic tables.
+
+The tables were checked into the simulation on 2026-10-29. To refresh, compare the entries in
+`Samples.ts`, `CoffeeCupReactions.ts`, `Fuels.ts` and `Species.ts` with the same phases and
+units in the sources, then recalculate the trial and puzzle expectations.

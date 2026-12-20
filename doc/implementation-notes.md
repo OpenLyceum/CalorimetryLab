@@ -1,45 +1,33 @@
-# Calorimetry Lab: implementation notes
+# Calorimetry Lab — Implementation Notes
 
-How the code is organised and why. The chemistry is in [`model.md`](model.md).
+See the [model](model.md) for calorimeter equations, data and puzzle solutions.
 
-## Layout of the code
+## Architecture
 
-```
-src/
-  CalorimetryLabConstants.ts, CalorimetryLabColors.ts
-  preferences/       calorimetryLabQueryParameters (?calculations=), PreferencesModel, PreferencesNode
-  common/TimeModel.ts (template-owned, options API)
-  common/model/      ThermalNetwork, TemperatureRecord, extrapolation, ExperimentPhase, timeScale
-  common/view/       TemperatureChartNode, ThermometerReadoutNode, FoamCupNode, ControlFactory,
-                     RichTextLines, liquidTint, formatValues, createTimeControl, disposeChildren
-  specific-heat/     Samples, SpecificHeatModel; apparatus, screen view, summary, keyboard help
-  coffee-cup/        CoffeeCupReactions, coffeeCupAnalysis, CoffeeCupModel; apparatus, view,
-                     describeSetupProblem, …
-  bomb/              Fuels, bombAnalysis, BombCalorimeterModel; apparatus, view, …
-  hess-law/          Species, ReactionEquation, HessPuzzles, grossSum, HessLawModel;
-                     StepCardNode, EnthalpyDiagramNode, view, …
-```
+The models in `src/specific-heat/`, `src/coffee-cup/` and `src/bomb/` each own a clock,
+a `ThermalNetwork` and a `TemperatureRecord`. Their views plot the record in
+`TemperatureChartNode`. Coffee Cup and Bomb also use `src/common/model/extrapolation.ts`.
+In `src/hess-law/`, `HessLawModel` derives the active equations, sum and verdict from
+the puzzle and step controls. There is no thermal state on this screen.
 
-Each screen's model knows nothing about the others. The three calorimeter screens share the heat
-engine, the temperature record, the extrapolation and the chart.
+## Key design decisions
 
-## Decisions
+- **Conserve heat at each exchange.** `ThermalNetwork` applies equal and opposite flows
+  to the linked bodies. Its RK4 substeps are bounded by the fastest body's time constant.
+  Test the insulated energy sum to round-off throughout the run, including before equilibrium.
+- **Integrate reaction progress separately.** The change in analytic extent determines the
+  heat for the interval. Apply it as constant power using ΔH for the cup and ΔU for the bomb.
+  This keeps the total independent of frame duration even when temperature samples differ.
+- **Keep setup and analysis aligned.** Specific Heat derives heats from the setup properties
+  locked during a run. Coffee Cup snapshots the reactant amounts and reaction in `trialProperty`,
+  while Bomb snapshots fuel and mass. Leave the choice of extrapolation live so the student
+  can compare both estimates from the same record.
+- **Keep the calculation independent of the display.** `coffeeCupAnalysis.ts` and
+  `bombAnalysis.ts` take numeric inputs. `?calculations=false` hides the working, including
+  the formation arithmetic on Hess's Law.
 
-- **Lumped bodies, not a field.** HeatTransfer in this fleet simulates conduction as a field on
-  the GPU. A calorimeter only needs a few well-stirred bodies, so `ThermalNetwork` integrates a
-  small ODE system (validating equal capacity/temperature lengths, positive finite capacities,
-  finite temperatures, and in-range link indices). RK4 in substeps of at most τ_min/10 keeps it
-  stable at any frame step and accurate to about 10⁻⁵ °C, and it conserves Σ C·T exactly when
-  insulated. That conservation is what makes q(sample) + q(water) = 0 J show on screen.
-- **Heat from reactions by extent, not by rate.** A reaction step computes the change in the
-  analytic extent ξ(t) and delivers −ΔH·Δξ as a constant power over the step. The heat delivered
-  over a trial is then exact, independent of frame rate and time speed, so the analysis recovers
-  ΔH to the precision of the thermometer.
-- **A trial is a frozen setup.** Calculating from the live controls would let a student change
-  the mass after mixing and break the arithmetic. Each model therefore disables its setup
-  controls while running and keeps `trialProperty` for the analysis.
-- **Pure analysis functions.** `analyzeCoffeeCup`, `setupProblem`, `bombDeltaT`,
-  `calibratedConstant`, `calibrationResult` and `measure` take plain values. The view, the summaries and the tests call the same code.
+## Peaks, drift and calibration
+
 - **Coffee-cup peak follows the reaction direction.** Endothermic trials keep their minimum;
   exothermic trials keep their maximum. Choosing the largest absolute change from the start would
   let later room drift across that start overwrite the reaction's extremum and reverse ΔH's sign.
@@ -47,77 +35,38 @@ engine, the temperature record, the extrapolation and the chart.
   simulated intervals no longer than `RECORD_INTERVAL` (0.5 s), updating the burn's exact extent
   and recording temperatures throughout. Fast mode at low frame rates therefore still supplies
   enough points in the fixed 400–430 s drift window, including when a single call crosses it.
-- **Drift line from a fixed window, then frozen.** `driftLine(trace, fromTime)` fits the 30 s
-  after `fromTime`: nine reaction time constants after mixing in the coffee cup, 400 s after
-  ignition in the bomb. An earlier window still holds the reaction's tail (or the bomb's heat
-  still spreading), which tilts the line even in an ideal calorimeter. A window that grows with
-  the run (the first version fitted the later half of the post-peak record) follows the
-  exponential drift further from t = 0, so the result crept: −55.0 kJ/mol at 300 s, −37.2 at
-  1800 s. Each model computes the line only until it exists and then keeps it, so later points
-  and the record's thinning (first at 1200 s, after every window has closed) cannot change it.
-  Until then the calculation uses the peak and says when the window closes. An exponential fit
-  would fix the curvature, but it is not what the course teaches. With the straight line, the
-  error of a leaky cup comes mostly from a start away from room temperature (see `model.md`).
-- **Setup limits as a pure check.** `setupProblem` (CoffeeCupReactions.ts) bounds a trial by its
-  start, its ideal-cup final temperature and the room. It reports a setup that would pass 60 °C
-  (no evaporation or latent heat in the model) or would need more KNO₃ than dissolves at the
-  coldest point. The model exposes it as `setupProblemProperty` and `mix()` refuses such a
-  setup. The view disables Mix and shows the reason under the amounts, also as the Mix button's
-  help text and in the screen summary. Partial dissolution was the alternative, but it would make
-  n, the solution mass and the leftover solid depend on temperature during the run. That is more
-  than an introductory screen should ask, and it would break "all of it dissolves" in the
-  calculation.
-- **Calibration only when it is valid.** `calibrationResult` (bombAnalysis.ts) returns C_cal only
-  after the water has settled (and the drift line exists, if extrapolating), and only inside the
-  C_cal control's range. "Use This C_cal" is enabled by that value and saves it exactly;
-  `useCalibration` refuses an out-of-range value instead of clamping it. A test on the burn
-  alone (burned > 0.99, the first version) opened the button at 7 s, when ΔT was a tenth of its
-  final value. A test on bomb ≈ water would never pass in a leaky jacket, where the bomb stays a
-  little warmer while the water loses heat.
-- **The record thins itself.** `TemperatureRecord` samples every 0.5 s of simulated time. When it
-  reaches 2400 points it drops every other point and doubles the interval, so a long run never
-  grows the chart's work without bound.
-- **Self-fitting chart.** `TemperatureChartNode` adapts Electrochemistry's NernstChartNode: nice
-  tick steps, and a range kept until the data leave it or fill less than a third of it, so the
-  axes don't twitch every frame.
-- **The hidden calorimeter constant.** The bomb's C_cal appears nowhere in the UI. Measure uses
-  the student's value, which starts at 10.00 kJ/°C rather than the true 10.20, so skipping the
-  calibration produces a visible 2 % error.
-- **One ΔHf° table for Hess's law.** Typing step ΔH values by hand invites rounding
-  inconsistencies between routes. `ReactionEquation.fromFormation` derives every step and target
-  ΔH from `Species.ts`, and the tests check every puzzle's intended solution.
-- **Strike-through in RichText.** `grossSum` (hess-law/model/grossSum.ts) splits each species on
-  each side into the amount that cancels, min(left, right), and the amount that remains.
-  `formatGrossSum` writes the remainder as a plain term and passes the cancelled amount to a
-  `strike` callback. The view's callback wraps it in `<s>` inside a `<span style="color: …">`
-  whose colour is the profile colour's CSS at render time. The view re-renders when that colour
-  changes, so projector mode stays correct. The tests use a plain-text callback and check, for
-  every puzzle and every reversal and factor, that the unstruck terms are the net equation.
-- **Colours and tints.** Exothermic is warm (orange/red), endothermic cool (blue), in arrows and
-  tints alike. A solution warming because of an exothermic reaction turns toward the exothermic
-  colour.
-- **Preferences & timing.** `src/preferences/calorimetryLabQueryParameters.ts` exposes
-  `?calculations=false` (also a preference in `CalorimetryLabPreferencesModel`) to hide worked
-  calculations across all four screens. The three calorimeter models compose the template-owned
-  `src/common/TimeModel.ts` (`new TimeModel({ initiallyPlaying: true })`).
 
-## Disposal & testing
+- **Freeze the first valid fit.** `driftLine` needs at least three points in the fixed window
+  and a trace reaching its end. Cache the result before `TemperatureRecord` thins the traces
+  at 2400 samples and doubles the minimum spacing from its initial 0.5 s. A growing window
+  would progressively bias the intercept toward room temperature.
+- **Gate saving separately from burning.** `calibrationResult` waits for heat transfer to
+  the water and for any requested fit. `useCalibration` refuses values outside the control
+  range. Clamping would silently save a different value. Testing for equal hardware and water
+  temperatures would be unreliable with a leaky jacket.
 
-- Screen models and views live for the lifetime of the sim; `pdomOrder` is set on wrapper nodes
-  rather than directly on `ScreenView`. Dynamic children rebuilt at runtime in
-  `EnthalpyDiagramNode` are cleared via `src/common/view/disposeChildren.ts`. `TimeModel` and
-  `TemperatureRecord` also implement `dispose()`.
-- Unit and leak tests (`npm test`, Vitest): `tests/common/`, `tests/specific-heat/`,
-  `tests/coffee-cup/`, `tests/bomb/`, `tests/hess-law/`, `tests/TimeModel.test.ts`, and
-  `tests/memory-leak.test.ts`.
-- Browser, soak, fuzz, and architecture suites: `tests/browser/review-regressions.spec.ts`
-  (`npm run test:browser`), `tests/soak/headless.soak.ts` and `tests/soak/browser.spec.ts`
-  (`npm run test:soak`), `tests/fuzz/fuzz.spec.ts` (`npm run test:fuzz`), and
-  `tests/architecture.node-test.ts` / `tests/biome-plugins.node-test.ts` (`npm run test:architecture`).
+## Hess's Law
 
-## Possible extensions
+`ReactionEquation.fromFormation` takes all enthalpies from `Species.ts`. Keep full signed
+coefficients through the sum. For display, `grossSum` separates min(left, right) from each
+remainder before `formatGrossSum` calls the view's strike callback. The view applies the
+current cancellation colour and strike markup only to the paired amount.
 
-- Heat-of-fusion screen: an ice cube melting in the coffee cup, with ΔHfus.
-- Fuse-wire and nitric-acid (Washburn) corrections as an advanced option on the bomb screen.
-- A "build your own Hess puzzle" mode choosing any target from the ΔHf° table.
-- Measurement noise on the thermometer, for error analysis.
+## Accessibility
+
+`setupProblem` guards `mix()` even outside the UI. `describeSetupProblem` supplies the visible
+note, Mix help and ready summary so a disabled button has an explanation. Hess's Law
+announces the revised step equation and enthalpy, then the target enthalpy on success.
+
+## Testing
+
+- `tests/common/ThermalNetwork.test.ts` and `tests/specific-heat/SpecificHeatModel.test.ts`
+  check heat conservation and the copper equilibrium. `tests/common/extrapolation.test.ts`
+  checks the fixed window against a curved drift.
+- `tests/coffee-cup/CoffeeCup.test.ts` exercises KNO₃ at saturation, rejected Mg trials,
+  drift across the starting temperature and fit stability during long runs.
+- `tests/bomb/Bomb.test.ts` crosses the entire fit window in one call.
+  `tests/browser/review-regressions.spec.ts` saves the calibration in Fast mode with coarse frames.
+- `tests/hess-law/ReactionEquation.test.ts` checks each intended solution.
+  `tests/hess-law/grossSum.test.ts` compares the unstruck terms with the net equation for
+  every combination of reversals and factors.

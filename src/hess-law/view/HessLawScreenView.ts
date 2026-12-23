@@ -23,6 +23,7 @@ import { FLAT_RESET_ALL_BUTTON_OPTIONS } from "../../common/CalorimetryLabButton
 import { CalorimetryLabPanel } from "../../common/CalorimetryLabPanel.js";
 import { checkbox, comboBox, heading, note } from "../../common/view/ControlFactory.js";
 import { formatEnthalpy } from "../../common/view/formatValues.js";
+import { plainMarkup } from "../../common/view/plainMarkup.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import { formatGrossSum, grossSum } from "../model/grossSum.js";
 import { type HessLawModel, MAX_STEPS } from "../model/HessLawModel.js";
@@ -199,6 +200,7 @@ export class HessLawScreenView extends ScreenView {
         reactants: formatEnthalpy(reactants),
         value: formatEnthalpy(products - reactants),
       });
+      formationText.accessibleParagraph = plainMarkup(formationText.string);
     });
     const diagramPanel = new CalorimetryLabPanel(
       new VBox({
@@ -223,17 +225,13 @@ export class HessLawScreenView extends ScreenView {
     });
 
     // ── Responses ───────────────────────────────────────────────────────────────
-    model.solvedProperty.lazyLink((solved) => {
-      if (solved) {
-        this.addAccessibleResponse(
-          StringUtils.fillIn(a11y.responses.solvedPatternStringProperty.value, {
-            value: formatEnthalpy(model.sumProperty.value.enthalpy),
-          }),
-        );
-      }
-    });
+    // The step first, then "Solved" if that change solved it. A new puzzle resets the steps, which
+    // is not the student's doing, so nothing is said then.
     model.stepStates.forEach((state, i) => {
       const announce = () => {
+        if (model.isChangingPuzzle) {
+          return;
+        }
         const step = model.usedStepsProperty.value[i];
         if (step) {
           this.addAccessibleResponse(
@@ -241,6 +239,14 @@ export class HessLawScreenView extends ScreenView {
               number: i + 1,
               equation: formatEquation(step, true),
               value: formatEnthalpy(step.enthalpy),
+            }),
+          );
+        }
+        // Any change to a step changes the sum, so a solved sum here has just been solved.
+        if (model.solvedProperty.value) {
+          this.addAccessibleResponse(
+            StringUtils.fillIn(a11y.responses.solvedPatternStringProperty.value, {
+              value: formatEnthalpy(model.sumProperty.value.enthalpy),
             }),
           );
         }
@@ -262,12 +268,7 @@ export class HessLawScreenView extends ScreenView {
     this.children = [leftColumn, rightColumn, resetAllButton, listParent];
     this.addChild(
       new Node({
-        pdomOrder: [
-          puzzleMenu,
-          ...cards.flatMap((card) => [card.reverseCheckbox, card.factorRadio]),
-          formationCheckbox,
-          resetAllButton,
-        ],
+        pdomOrder: [puzzleMenu, ...cards, formationCheckbox, formationText, resetAllButton],
       }),
     );
   }

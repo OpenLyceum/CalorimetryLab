@@ -32,6 +32,7 @@ import {
   checkbox,
   comboBox,
   heading,
+  label,
   note,
   numberControl,
   pushButton,
@@ -46,6 +47,7 @@ import {
   percentError,
   signed,
 } from "../../common/view/formatValues.js";
+import { plainMarkup } from "../../common/view/plainMarkup.js";
 import { RichTextLines } from "../../common/view/RichTextLines.js";
 import { TemperatureChartNode } from "../../common/view/TemperatureChartNode.js";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -90,6 +92,7 @@ export class BombCalorimeterScreenView extends ScreenView {
     const readyProperty = new DerivedProperty([model.phaseProperty], (phase) => phase === "ready");
     const runningProperty = new DerivedProperty([model.phaseProperty], (phase) => phase === "running");
     const measureModeProperty = new DerivedProperty([model.modeProperty], (mode) => mode === "measure");
+    const calibrateModeProperty = DerivedProperty.not(measureModeProperty);
     const deltaTProperty = new DerivedProperty(
       [model.peakTemperatureProperty, model.driftLineProperty, model.extrapolateProperty],
       (peak, drift, extrapolate) => bombDeltaT(peak, drift, extrapolate),
@@ -137,7 +140,7 @@ export class BombCalorimeterScreenView extends ScreenView {
     fuelMenu.enabledProperty = readyProperty;
     fuelMenu.visibleProperty = measureModeProperty;
     const calibrationNote = note(strings.calibrationNoteStringProperty, LEFT_CONTENT_WIDTH);
-    calibrationNote.visibleProperty = DerivedProperty.not(measureModeProperty);
+    calibrationNote.visibleProperty = calibrateModeProperty;
     const massControl = numberControl(
       strings.sampleMassStringProperty,
       model.massProperty,
@@ -185,7 +188,7 @@ export class BombCalorimeterScreenView extends ScreenView {
     chart.y = CHART_TOP;
 
     // ── Calculation ─────────────────────────────────────────────────────────────
-    const lines = new RichTextLines(10, CALCULATION_WIDTH - 24);
+    const lines = new RichTextLines(10, CALCULATION_WIDTH - 24, common.calculationHeadingStringProperty);
     Multilink.multilinkAny(
       [
         model.phaseProperty,
@@ -364,6 +367,17 @@ export class BombCalorimeterScreenView extends ScreenView {
       SIDE_CONTENT_WIDTH,
     );
     constantControl.visibleProperty = measureModeProperty;
+    // Calibrate shows the saved value, so "Use This C_cal" visibly changes something.
+    const constantTextProperty = new DerivedProperty(
+      [model.calorimeterConstantProperty, strings.calorimeterConstantReadoutPatternStringProperty],
+      (value, pattern) =>
+        StringUtils.fillIn(pattern, {
+          value: fixed(value, BOMB_CALORIMETER_SCREEN_VIEW_SETTINGS.CONSTANT_CONTROL_DECIMAL_PLACES),
+        }),
+    );
+    const constantReadout = label(constantTextProperty, SIDE_CONTENT_WIDTH);
+    constantReadout.visibleProperty = calibrateModeProperty;
+    constantReadout.accessibleParagraph = new DerivedProperty([constantTextProperty], plainMarkup);
     const idealCheckbox = checkbox(model.idealProperty, common.idealCalorimeterStringProperty, SIDE_CONTENT_WIDTH);
     idealCheckbox.enabledProperty = readyProperty;
     const extrapolateCheckbox = checkbox(
@@ -379,6 +393,7 @@ export class BombCalorimeterScreenView extends ScreenView {
           heading(strings.modeHeadingStringProperty, SIDE_CONTENT_WIDTH),
           modeRadio,
           constantControl,
+          constantReadout,
           idealCheckbox,
           extrapolateCheckbox,
         ],
@@ -409,7 +424,7 @@ export class BombCalorimeterScreenView extends ScreenView {
         );
       }
     });
-    useCalibrationButton.visibleProperty = DerivedProperty.not(measureModeProperty);
+    useCalibrationButton.visibleProperty = calibrateModeProperty;
     useCalibrationButton.enabledProperty = new DerivedProperty([calibrationProperty], (value) => value !== null);
     const calculationCheckbox = checkbox(
       this.showCalculationProperty,
@@ -479,8 +494,10 @@ export class BombCalorimeterScreenView extends ScreenView {
           igniteButton,
           newTrialButton,
           useCalibrationButton,
+          constantReadout,
           extrapolateCheckbox,
           calculationCheckbox,
+          calculationPanel,
           timeControl,
           resetAllButton,
         ],

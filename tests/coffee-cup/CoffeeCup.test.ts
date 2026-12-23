@@ -22,6 +22,7 @@ import {
   COFFEE_CUP_REACTION_LIST,
   COFFEE_CUP_REACTIONS,
   type CoffeeCupReaction,
+  driftStartTime,
   type ReactionKind,
   reactionExtent,
   solubilityAt,
@@ -272,6 +273,44 @@ describe("CoffeeCupModel", () => {
     });
   }
 
+  for (const { reaction, changes } of [
+    { reaction: COFFEE_CUP_REACTIONS.nh4no3, changes: { initialTemperature: 30 } },
+    { reaction: COFFEE_CUP_REACTIONS.kno3, changes: { soluteMass: 1, waterVolume: 200, initialTemperature: 30 } },
+    {
+      reaction: COFFEE_CUP_REACTIONS.hclNaoh,
+      changes: {
+        acidVolume: 25,
+        baseVolume: 25,
+        acidConcentration: 0.5,
+        baseConcentration: 0.5,
+        initialTemperature: 15,
+      },
+    },
+  ]) {
+    it(`${reaction.id}: drift that carries on the reaction's way does not move the peak`, () => {
+      const peaks = [0.25, 7.5].map((dt) => {
+        const model = modelWith(changes, reaction);
+        model.idealProperty.value = false;
+        model.extrapolateProperty.value = false;
+        model.mix();
+        while (model.elapsedTimeProperty.value < driftStartTime(reaction)) {
+          model.run(dt);
+        }
+        const peak = model.peakTemperatureProperty.value;
+        const temperature = model.temperatureProperty.value;
+        while (model.elapsedTimeProperty.value < 1200) {
+          model.run(dt);
+        }
+        // The solution went on past the peak, away from the start.
+        expect(Math.sign(model.temperatureProperty.value - temperature)).toBe(-Math.sign(reaction.enthalpy));
+        expect(model.peakTemperatureProperty.value).toBe(peak);
+        return peak;
+      });
+      // The end of the reaction, not the frame length, sets the reading.
+      expect(peaks[1]).toBeCloseTo(peaks[0] ?? Number.NaN, 1);
+    });
+  }
+
   it("HCl + NaOH warms 100 g of solution by 6.67 °C and gives back ΔH = −55.8 kJ/mol", () => {
     const model = new CoffeeCupModel();
     model.mix();
@@ -342,12 +381,44 @@ describe("CoffeeCupModel", () => {
           const label = `${reaction.id} from ${start} °C, ${ideal ? "ideal" : "leaky"}`;
           expect(early.extrapolated, label).toBe(true);
           expect(late.enthalpy, label).toBe(early.enthalpy);
-          // A leaky cup started 8 °C from room temperature drifts before the reaction does; a
-          // straight line back to t = 0 then misses by up to 2 % (the peak misses by up to 14 %).
+          // A leaky cup started 8 °C from room temperature drifts before the reaction does; at the
+          // default amounts a straight line back to t = 0 then misses by up to 2 % (the peak by up
+          // to 14 %). Small amounts do worse: see the next test.
           expect(Math.abs(early.enthalpy / reaction.enthalpy - 1), label).toBeLessThan(ideal ? 0.001 : 0.02);
         }
       }
     }
+  });
+
+  it("at the ends of the ranges a leaky cup misses by at most 13 %, flagged when the room is the cause", () => {
+    let worst = 0;
+    let worstUnflagged = 0;
+    for (const { reaction, changes, ideal } of rangeEndCases()) {
+      const model = modelWith(changes, reaction);
+      model.idealProperty.value = ideal;
+      if (model.setupProblemProperty.value) {
+        continue;
+      }
+      model.mix();
+      expect(analysis(model).skewedByRoom).toBe(false);
+      runUntil(model, 170);
+      const result = analysis(model);
+      const label = `${reaction.id} ${JSON.stringify(changes)} ${ideal ? "ideal" : "leaky"}`;
+      const error = Math.abs(result.enthalpy / reaction.enthalpy - 1);
+      expect(result.extrapolated, label).toBe(true);
+      if (ideal) {
+        expect(error, label).toBeLessThan(0.001);
+        expect(result.skewedByRoom, label).toBe(false);
+        continue;
+      }
+      worst = Math.max(worst, error);
+      if (!result.skewedByRoom) {
+        worstUnflagged = Math.max(worstUnflagged, error);
+      }
+    }
+    expect(worst).toBeGreaterThan(0.1);
+    expect(worst).toBeLessThan(0.13);
+    expect(worstUnflagged).toBeLessThan(0.05);
   });
 
   it("New Trial empties the cup", () => {

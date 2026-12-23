@@ -10,7 +10,13 @@
  * moment of mixing along the drift line.
  */
 
-import { CUP_HEAT_CAPACITY, SOLUTION_DENSITY, WATER_SPECIFIC_HEAT } from "../../CalorimetryLabConstants.js";
+import {
+  CUP_HEAT_CAPACITY,
+  ROOM_SKEW_RATIO,
+  ROOM_TEMPERATURE,
+  SOLUTION_DENSITY,
+  WATER_SPECIFIC_HEAT,
+} from "../../CalorimetryLabConstants.js";
 import { type DriftLine, temperatureOnLine } from "../../common/model/extrapolation.js";
 import { type CoffeeCupSetup, type LimitingReactant, reactionExtent, solutionMass } from "./CoffeeCupReactions.js";
 
@@ -28,6 +34,11 @@ export type CoffeeCupAnalysis = {
   readonly limiting: LimitingReactant;
   /** kJ/mol */
   readonly enthalpy: number;
+  /**
+   * The reaction is over in a leaky cup whose start was far from room temperature for so small a
+   * ΔT, so the heat exchanged with the room can skew even the extrapolated result.
+   */
+  readonly skewedByRoom: boolean;
 };
 
 export function analyzeCoffeeCup(
@@ -55,5 +66,7 @@ export function analyzeCoffeeCup(
     moles,
     limiting,
     enthalpy: moles > 0 ? reactionHeat / moles / 1000 : 0,
+    skewedByRoom:
+      !ideal && drift !== null && Math.abs(startTemperature - ROOM_TEMPERATURE) > ROOM_SKEW_RATIO * Math.abs(deltaT),
   };
 }

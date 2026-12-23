@@ -23,6 +23,8 @@ type SelfOptions = {
   maxTemperature?: number;
   decimals?: number;
   tubeHeight?: number;
+  /** Number of equal divisions marked on the tube. */
+  divisions?: number;
   /** Text above the readout naming what the thermometer measures. */
   label?: TReadOnlyProperty<string> | null;
 };
@@ -38,7 +40,7 @@ export class ThermometerReadoutNode extends Node {
 
   public constructor(temperatureProperty: TReadOnlyProperty<number>, providedOptions?: ThermometerReadoutNodeOptions) {
     const options = optionize<ThermometerReadoutNodeOptions, SelfOptions, NodeOptions>()(
-      { minTemperature: 0, maxTemperature: 100, decimals: 2, tubeHeight: 150, label: null },
+      { minTemperature: 0, maxTemperature: 100, decimals: 2, tubeHeight: 150, divisions: 10, label: null },
       providedOptions,
     );
     super();
@@ -49,7 +51,7 @@ export class ThermometerReadoutNode extends Node {
       tubeWidth: 9,
       tubeHeight: options.tubeHeight,
       lineWidth: THERMOMETER_READOUT_NODE_SETTINGS.THERMOMETER_LINE_WIDTH,
-      tickSpacing: options.tubeHeight / 10,
+      tickSpacing: options.tubeHeight / options.divisions,
       majorTickLength: 6,
       minorTickLength: 3,
       glassThickness: 2,

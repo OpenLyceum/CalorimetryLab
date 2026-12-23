@@ -11,7 +11,6 @@ import { DerivedProperty, Multilink } from "scenerystack/axon";
 import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
-import type { AquaRadioButtonGroup, Checkbox } from "scenerystack/sun";
 import CalorimetryLabColors from "../../CalorimetryLabColors.js";
 import { FONT_SIZE } from "../../CalorimetryLabConstants.js";
 import { CalorimetryLabPanel } from "../../common/CalorimetryLabPanel.js";
@@ -25,9 +24,6 @@ const TITLE_WIDTH: number = STEP_CARD_NODE_SETTINGS.TITLE_WIDTH;
 const ENTHALPY_WIDTH: number = STEP_CARD_NODE_SETTINGS.ENTHALPY_WIDTH;
 
 export class StepCardNode extends CalorimetryLabPanel {
-  public readonly reverseCheckbox: Checkbox;
-  public readonly factorRadio: AquaRadioButtonGroup<number>;
-
   public constructor(model: HessLawModel, index: number, width: number) {
     const strings = StringManager.getInstance().getHessLawStrings();
     const a11y = StringManager.getInstance().getHessLawA11yStrings();
@@ -47,17 +43,25 @@ export class StepCardNode extends CalorimetryLabPanel {
       font: new PhetFont({ size: FONT_SIZE.label, weight: "bold" }),
       maxWidth: ENTHALPY_WIDTH,
     });
-    Multilink.multilink([model.usedStepsProperty, strings.enthalpyPatternStringProperty], (steps, pattern) => {
-      const step = steps[index];
-      if (step) {
-        equation.string = formatEquation(step);
-        enthalpy.string = StringUtils.fillIn(pattern, { value: formatEnthalpy(step.enthalpy) });
-        enthalpy.fill =
-          step.enthalpy < 0
-            ? CalorimetryLabColors.exothermicColorProperty
-            : CalorimetryLabColors.endothermicColorProperty;
-      }
-    });
+    Multilink.multilink(
+      [model.usedStepsProperty, strings.enthalpyPatternStringProperty, a11y.stepDetailsPatternStringProperty],
+      (steps, pattern, a11yPattern) => {
+        const step = steps[index];
+        if (step) {
+          equation.string = formatEquation(step);
+          equation.accessibleParagraph = StringUtils.fillIn(a11yPattern, {
+            number,
+            equation: formatEquation(step, true),
+            value: formatEnthalpy(step.enthalpy),
+          });
+          enthalpy.string = StringUtils.fillIn(pattern, { value: formatEnthalpy(step.enthalpy) });
+          enthalpy.fill =
+            step.enthalpy < 0
+              ? CalorimetryLabColors.exothermicColorProperty
+              : CalorimetryLabColors.endothermicColorProperty;
+        }
+      },
+    );
 
     const reverseCheckbox = checkbox(
       state.reversedProperty,
@@ -107,7 +111,5 @@ export class StepCardNode extends CalorimetryLabPanel {
         visibleProperty: new DerivedProperty([model.puzzleProperty], (puzzle) => index < puzzle.steps.length),
       },
     );
-    this.reverseCheckbox = reverseCheckbox;
-    this.factorRadio = factorRadio;
   }
 }

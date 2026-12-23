@@ -53,7 +53,9 @@
     "balancePattern": "q<sub>muestra</sub> + q<sub>agua</sub> = {{sum}} J",
     "balancedNote": "El calor que pierde la muestra es el que gana el agua.",
     "lossNote": "El resto se ha escapado del vaso a la habitación.",
+    "gainNote": "El calor de más ha entrado en el vaso desde la habitación.",
     "flowingPattern": "El calor pasa de la muestra al agua a {{value}} W.",
+    "flowingBackPattern": "El calor pasa del agua a la muestra a {{value}} W.",
     "equilibriumPattern": "Equilibrio térmico a {{value}} °C.",
     "names": {
       "aluminum": "Aluminio",
@@ -89,6 +91,7 @@
     "limitingMetal": "el Mg es limitante",
     "limitingBoth": "ninguno está en exceso",
     "limitingSolid": "se disuelve todo",
+    "roomSkewPattern": "La habitación puede desviar un ΔT tan pequeño: empieza cerca de {{room}} °C o usa más reactivo.",
     "temperatureProblemPattern": "Esta mezcla llegaría a {{temperature}} °C, fuera del intervalo de {{min}} a {{max}} °C que cubre el modelo (agua líquida, sin evaporación). Cambia las cantidades o la temperatura inicial.",
     "solubilityProblemPattern": "Demasiado sólido: a {{temperature}} °C solo se disuelven {{solubility}} g de {{species}} en 100 g de agua, y aquí hacen falta {{amount}} g. Usa menos sólido, más agua o empieza más caliente.",
     "names": {
@@ -109,6 +112,7 @@
     "sampleMass": "Masa de la muestra",
     "calorimeterConstant": "Tu C<sub>cal</sub>",
     "calorimeterConstantName": "Tu constante del calorímetro",
+    "calorimeterConstantReadoutPattern": "Tu C<sub>cal</sub> = {{value}} kJ/°C",
     "ignite": "Encender",
     "useCalibration": "Usar este C_cal",
     "calibrationNote": "Calibrar quema ácido benzoico, cuya energía de combustión se conoce: 26.434 kJ/g.",
@@ -228,6 +232,7 @@
       "currentDetailsPattern": "Objetivo: {{target}}. Los pasos suman {{sum}}, con un ΔH de {{value}} kilojulios. {{verdict}}",
       "factorGroupPattern": "Factor del paso {{number}}",
       "reversePattern": "Invertir el paso {{number}}",
+      "stepDetailsPattern": "Paso {{number}}: {{equation}}, delta H {{value}} kilojulios.",
       "responses": {
         "solvedPattern": "Resuelto. El delta H del objetivo es {{value}} kilojulios.",
         "stepPattern": "El paso {{number}} es ahora {{equation}}, delta H {{value}} kilojulios."

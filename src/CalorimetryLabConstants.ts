@@ -120,6 +120,12 @@ export const METAL_MASS_DEFAULT = 0.25;
 /** Starting temperature of the solutions (°C). */
 export const INITIAL_TEMPERATURE_RANGE = new Range(15, 30);
 
+/**
+ * A leaky-cup result is flagged as open to skew by the room when the start is further from room
+ * temperature than this fraction of ΔT. The straight drift line can then miss by up to 13 %.
+ */
+export const ROOM_SKEW_RATIO = 0.25;
+
 /** Heat capacity of a real (non-ideal) pair of foam cups, lid and thermometer (J/°C). */
 export const CUP_HEAT_CAPACITY = 20;
 
@@ -344,6 +350,8 @@ export const BOMB_CALORIMETER_SCREEN_VIEW_SETTINGS = {
 
 /** Settings for coffee-cup/view/CoffeeCupApparatusNode.ts. */
 export const COFFEE_CUP_APPARATUS_NODE_SETTINGS = {
+  /** Temperature between thermometer marks (°C). */
+  THERMOMETER_DIVISION: 5,
   CONSTRUCTOR_X_FACTOR: 0.35, // dimensionless
   CONSTRUCTOR_CENTER_X_FACTOR: 0.7, // dimensionless
   CONSTRUCTOR_BOTTOM_OFFSET: 16, // px

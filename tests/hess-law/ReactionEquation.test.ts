@@ -14,8 +14,8 @@ const ACCEPTED: Record<string, number> = {
   carbonMonoxide: -110.5,
   diamond: 1.9,
   methane: -74.6,
-  acetylene: 226.7,
-  dinitrogenTetroxide: -57.2,
+  acetylene: 227.4,
+  dinitrogenTetroxide: -55.3,
   sulfurTrioxide: -395.7,
 };
 
@@ -103,5 +103,40 @@ describe("HessLawModel", () => {
     model.puzzleProperty.value = HESS_PUZZLES[2] ?? model.puzzleProperty.value;
     expect(model.stepStates[0]?.factorProperty.value).toBe(1);
     expect(model.usedStepsProperty.value).toHaveLength(3);
+  });
+
+  it("is never solved, even briefly, by changing puzzles with the steps in any state", () => {
+    const model = new HessLawModel();
+    let solvedDuringChange = 0;
+    let stepChanges = 0;
+    let changing = false;
+    model.solvedProperty.lazyLink((solved) => {
+      solvedDuringChange += changing && solved ? 1 : 0;
+    });
+    for (const { reversedProperty, factorProperty } of model.stepStates) {
+      const count = () => {
+        stepChanges += changing && !model.isChangingPuzzle ? 1 : 0;
+      };
+      reversedProperty.lazyLink(count);
+      factorProperty.lazyLink(count);
+    }
+    for (const from of HESS_PUZZLES) {
+      for (const to of HESS_PUZZLES.filter((puzzle) => puzzle !== from)) {
+        // The steps set to solve the puzzle about to be chosen: the case that used to say "Solved".
+        model.puzzleProperty.value = from;
+        to.solution.forEach((use, i) => {
+          model.stepStates[i]?.reversedProperty.set(use.reversed);
+          model.stepStates[i]?.factorProperty.set(use.factor);
+        });
+        changing = true;
+        model.puzzleProperty.value = to;
+        changing = false;
+        expect(model.solvedProperty.value, `${from.id} to ${to.id}`).toBe(false);
+      }
+    }
+    expect(solvedDuringChange).toBe(0);
+    // Every step reset during a change is flagged, so the view does not announce it.
+    expect(stepChanges).toBe(0);
+    expect(model.isChangingPuzzle).toBe(false);
   });
 });

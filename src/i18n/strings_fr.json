@@ -53,7 +53,9 @@
     "balancePattern": "q<sub>échantillon</sub> + q<sub>eau</sub> = {{sum}} J",
     "balancedNote": "La chaleur perdue par l’échantillon est celle que gagne l’eau.",
     "lossNote": "Le reste s’est échappé de la tasse vers la pièce.",
+    "gainNote": "Le surplus de chaleur est entré dans la tasse depuis la pièce.",
     "flowingPattern": "La chaleur passe de l’échantillon à l’eau à {{value}} W.",
+    "flowingBackPattern": "La chaleur passe de l’eau à l’échantillon à {{value}} W.",
     "equilibriumPattern": "Équilibre thermique à {{value}} °C.",
     "names": {
       "aluminum": "Aluminium",
@@ -89,6 +91,7 @@
     "limitingMetal": "Mg est limitant",
     "limitingBoth": "aucun n’est en excès",
     "limitingSolid": "tout se dissout",
+    "roomSkewPattern": "La pièce peut fausser un ΔT si petit : partez plus près de {{room}} °C ou ajoutez du réactif.",
     "temperatureProblemPattern": "Ce mélange atteindrait {{temperature}} °C, hors de l’intervalle de {{min}} à {{max}} °C que couvre le modèle (eau liquide, sans évaporation). Modifiez les quantités ou la température de départ.",
     "solubilityProblemPattern": "Trop de solide : à {{temperature}} °C, seuls {{solubility}} g de {{species}} se dissolvent dans 100 g d’eau, et il en faut ici {{amount}} g. Mettez moins de solide, plus d’eau ou partez plus chaud.",
     "names": {
@@ -109,6 +112,7 @@
     "sampleMass": "Masse de l’échantillon",
     "calorimeterConstant": "Votre C<sub>cal</sub>",
     "calorimeterConstantName": "Votre constante du calorimètre",
+    "calorimeterConstantReadoutPattern": "Votre C<sub>cal</sub> = {{value}} kJ/°C",
     "ignite": "Allumer",
     "useCalibration": "Utiliser ce C_cal",
     "calibrationNote": "L’étalonnage brûle de l’acide benzoïque, dont l’énergie de combustion est connue : 26.434 kJ/g.",
@@ -228,6 +232,7 @@
       "currentDetailsPattern": "Cible : {{target}}. Les étapes donnent {{sum}}, avec un ΔH de {{value}} kilojoules. {{verdict}}",
       "factorGroupPattern": "Facteur de l’étape {{number}}",
       "reversePattern": "Inverser l’étape {{number}}",
+      "stepDetailsPattern": "Étape {{number}} : {{equation}}, delta H {{value}} kilojoules.",
       "responses": {
         "solvedPattern": "Résolu. Le delta H de la cible vaut {{value}} kilojoules.",
         "stepPattern": "L’étape {{number}} est maintenant {{equation}}, delta H {{value}} kilojoules."

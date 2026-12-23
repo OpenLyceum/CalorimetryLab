@@ -55,6 +55,10 @@ decisions: [`doc/implementation-notes.md`](doc/implementation-notes.md).
   inside long calls: one sample per Fast-mode frame can miss the fixed window permanently.
 - **Coffee-cup peaks follow the reaction direction.** Keep the minimum for an endothermic trial
   and maximum for an exothermic one, so later opposite room drift cannot reverse the measured ΔH.
+  The peak freezes at `driftStartTime`, since drift can also carry on the reaction's way for ever.
+- **Changing puzzles is one update.** `HessLawModel` resets the steps with `usedStepsProperty`
+  deferred, in a listener linked before the derived Properties exist, so `solvedProperty` never
+  flickers true. `isChangingPuzzle` keeps the view from announcing those resets.
 - **The bomb's C_cal is hidden.** `TRUE_CALORIMETER_CONSTANT` = 2000 g × 4.184 + 1832 J/°C =
   10.20 kJ/°C. The Measure mode uses the student's `calorimeterConstantProperty` (default
   10.00 kJ/°C, so an uncalibrated result is visibly 2 % off).
@@ -79,12 +83,14 @@ decisions: [`doc/implementation-notes.md`](doc/implementation-notes.md).
 | `src/coffee-cup/model/CoffeeCupReactions.ts` | ΔH, molar masses, time constants, KNO₃ solubility; `reactionExtent` (limiting reactant), `solutionMass`, `driftStartTime`, `finalTemperature`, `setupProblem` |
 | `src/coffee-cup/view/describeSetupProblem.ts` | Visible and screen-reader text for a refused setup |
 | `src/bomb/model/Fuels.ts` | Benzoic acid ΔcU (certified), other ΔcH°, Δn(gas); ΔU ↔ ΔH |
-| `src/hess-law/model/Species.ts` | Formulas and ΔHf° |
+| `src/hess-law/model/Species.ts` | Formulas and ΔHf° (OpenStax *Chemistry 2e*, Appendix G) |
 | `src/hess-law/model/ReactionEquation.ts` | Signed-coefficient equations: reverse, scale, add, match, format |
 | `src/hess-law/model/HessPuzzles.ts` | Targets, steps and intended solutions |
 | `src/hess-law/model/grossSum.ts` | Gross sum bookkeeping: cancelled min(left, right) and remaining amounts; formatting with a `strike` callback |
 | `src/common/view/TemperatureChartNode.ts` | Self-fitting T-against-t chart with legend and extrapolation |
 | `src/common/view/ThermometerReadoutNode.ts` | `ThermometerNode` with a digital readout above it |
+| `src/common/view/RichTextLines.ts` | Calculation lines, visible and as accessible paragraphs |
+| `src/common/view/plainMarkup.ts` | RichText markup to plain Unicode text for screen readers |
 | `src/common/view/FoamCupNode.ts` | Nested foam cups in cutaway with a liquid level |
 | `src/common/view/ControlFactory.ts` | Themed control builders (copied from Electrochemistry, plus `note`) |
 | `src/hess-law/view/EnthalpyDiagramNode.ts` | Enthalpy ladder for the Hess and formation routes |
@@ -92,8 +98,10 @@ decisions: [`doc/implementation-notes.md`](doc/implementation-notes.md).
 
 ## Accessibility
 
-- Specific Heat: dropping the sample, a new trial and reaching thermal equilibrium are
-  announced. The live summary gives the setup before the drop, then both temperatures and the
+- Every calculation line is also a plain-text paragraph (`RichTextLines` with `plainMarkup`),
+  hidden with its panel.
+- Specific Heat: dropping the sample, a new trial, revealing an unknown and reaching thermal
+  equilibrium (once per trial, `equilibriumReachedProperty`) are announced. The live summary gives the setup before the drop, then both temperatures and the
   water's heat gain.
 - Coffee Cup: mixing, a new trial and the reaction finishing (with ΔT) are announced. The live
   summary gives the reaction, temperature, ΔT and progress. When a setup is refused, Mix is
@@ -102,8 +110,9 @@ decisions: [`doc/implementation-notes.md`](doc/implementation-notes.md).
   jacket) and using a calibration are announced. "Use This C_cal" stays disabled until the
   calibration is valid. The live summary gives the sample and the water temperature and rise.
 - Hess's Law: each step's Reverse checkbox and multiplier radio group are named per step
-  ("Reverse step 2", "Factor for step 2"); every change announces the step's new equation and ΔH,
-  and solving announces the target's ΔH. The live summary gives the target, the net equation
+  ("Reverse step 2", "Factor for step 2") and follows a paragraph with the step's current equation
+  and ΔH; every change announces the step's new equation and ΔH,
+  then solving announces the target's ΔH. The live summary gives the target, the net equation
   with its ΔH, and the verdict.
 - The apparatus drawings are decorative; everything they show is in the summaries and readouts.
 
@@ -119,6 +128,8 @@ species take the cancelled colour's CSS at render time.
 |---|---|
 | `tests/common/ThermalNetwork.test.ts` | Energy conservation, 50 g Cu at 100 °C into 100 g water at 20 °C → 23.52 °C, large-step stability, exact source heat, room leak |
 | `tests/common/extrapolation.test.ts` | Line fit, waiting for the window, recovering the start value for warming and cooling runs, no creep along an exponential drift |
+| `tests/common/plainMarkup.test.ts` | Markup to plain text; no tag left in any locale |
+| `tests/browser/review-regressions.spec.ts` | Bomb calibration saved and shown; accessible calculation, step cards and announcements |
 | `tests/specific-heat/SpecificHeatModel.test.ts` | Setup tracking, closed-form equilibrium, q(sample) = −q(water) throughout, recovering the unknown's c, heat loss uninsulated, New Trial |
 | `tests/coffee-cup/CoffeeCup.test.ts` | 0.050 mol in 100 g; limiting reactants; HCl + NaOH ΔT = 6.67 °C and ΔH = −55.8 kJ/mol; NH₄NO₃ cools; extrapolation within 2 % in a leaky cup and unchanged from 300 s to 3000 s (through record thinning), for warming and cooling, ideal and leaky; refusing Mg + HCl at 130 °C and 10 g of KNO₃ in 50 mL at 15 °C; the KNO₃ saturation boundary; every allowed range-end setup stays within 0–60 °C and dissolved |
 | `tests/bomb/Bomb.test.ts` | 26.434 kJ per gram of benzoic acid; ΔU ↔ ΔH with Δn(gas); C_cal = 10.20 kJ/°C recovered; sucrose −5644 kJ/mol; extrapolation in a leaky jacket; no calibration at 7 s or 60 s, a valid one after the water settles (and after the drift line, if extrapolating), stable to 3000 s; `useCalibration` refuses instead of clamping |

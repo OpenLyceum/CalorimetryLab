@@ -23,6 +23,7 @@ import type { TModel } from "scenerystack/joist";
 import { TimeSpeed } from "scenerystack/scenery-phet";
 import {
   CUP_ROOM_CONDUCTANCE,
+  EQUILIBRIUM_TOLERANCE,
   ROOM_TEMPERATURE,
   SAMPLE_CONDUCTANCE,
   SAMPLE_MASS_DEFAULT,
@@ -91,6 +92,12 @@ export class SpecificHeatModel implements TModel {
   /** Rate of heat flow from the sample to the water (W). */
   public readonly heatFlowProperty = new NumberProperty(0, { units: "W" });
 
+  /**
+   * The sample and the water have met in this trial. It stays true until New Trial: in a leaky cup
+   * the two can cross, separate again and converge a second time.
+   */
+  public readonly equilibriumReachedProperty = new BooleanProperty(false);
+
   /** Traces: [sample, water]. */
   public readonly record = new TemperatureRecord(2);
 
@@ -131,6 +138,8 @@ export class SpecificHeatModel implements TModel {
         this.waterTemperatureProperty.value = t;
       }
     });
+    // Each unknown is revealed on its own.
+    this.sampleProperty.lazyLink(() => this.revealProperty.reset());
     this.insulatedProperty.link((insulated) => {
       if (this.network) {
         this.network.setRoomConductance(WATER_BODY, insulated ? 0 : CUP_ROOM_CONDUCTANCE);
@@ -165,6 +174,7 @@ export class SpecificHeatModel implements TModel {
     this.phaseProperty.value = "ready";
     this.elapsedTimeProperty.value = 0;
     this.heatFlowProperty.value = 0;
+    this.equilibriumReachedProperty.value = false;
     this.sampleTemperatureProperty.value = this.sampleInitialTemperatureProperty.value;
     this.waterTemperatureProperty.value = this.waterInitialTemperatureProperty.value;
     this.record.clear();
@@ -211,5 +221,8 @@ export class SpecificHeatModel implements TModel {
     this.waterTemperatureProperty.value = waterTemperature;
     this.heatFlowProperty.value = network.heatFlow(SAMPLE_BODY, WATER_BODY);
     this.record.record(this.elapsedTimeProperty.value, [sampleTemperature, waterTemperature]);
+    if (Math.abs(sampleTemperature - waterTemperature) < EQUILIBRIUM_TOLERANCE) {
+      this.equilibriumReachedProperty.value = true;
+    }
   }
 }

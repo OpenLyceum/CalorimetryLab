@@ -18,6 +18,7 @@ import {
   CUP_HEAT_CAPACITY,
   EXTRAPOLATION_FIT_DURATION,
   PANEL_SPACING,
+  ROOM_TEMPERATURE,
   SCREEN_VIEW_MARGIN,
   SIDE_COLUMN_WIDTH,
 } from "../../CalorimetryLabConstants.js";
@@ -208,7 +209,7 @@ export class CoffeeCupScreenView extends ScreenView {
     chart.y = CHART_TOP;
 
     // ── Calculation ─────────────────────────────────────────────────────────────
-    const lines = new RichTextLines(10, CALCULATION_WIDTH - 24);
+    const lines = new RichTextLines(10, CALCULATION_WIDTH - 24, common.calculationHeadingStringProperty);
     Multilink.multilinkAny(
       [
         model.phaseProperty,
@@ -231,6 +232,7 @@ export class CoffeeCupScreenView extends ScreenView {
         strings.molesPatternStringProperty,
         strings.enthalpyPatternStringProperty,
         strings.limitingAcidStringProperty,
+        strings.roomSkewPatternStringProperty,
       ],
       () => {
         const trial = model.trialProperty.value;
@@ -298,7 +300,9 @@ export class CoffeeCupScreenView extends ScreenView {
                 from: driftStartTime(trial.reaction),
                 to: driftStartTime(trial.reaction) + EXTRAPOLATION_FIT_DURATION,
               })
-            : "",
+            : result.skewedByRoom
+              ? StringUtils.fillIn(strings.roomSkewPatternStringProperty.value, { room: ROOM_TEMPERATURE })
+              : "",
         ];
         const close = Math.abs(result.enthalpy / trial.reaction.enthalpy - 1) < 0.02;
         lines.setLines(texts, [
@@ -467,6 +471,7 @@ export class CoffeeCupScreenView extends ScreenView {
           newTrialButton,
           extrapolateCheckbox,
           calculationCheckbox,
+          calculationPanel,
           timeControl,
           resetAllButton,
         ],

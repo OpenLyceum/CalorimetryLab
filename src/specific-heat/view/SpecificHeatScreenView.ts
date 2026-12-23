@@ -130,7 +130,7 @@ export class SpecificHeatScreenView extends ScreenView {
     chart.y = CHART_TOP;
 
     // ── Calculation ─────────────────────────────────────────────────────────────
-    const lines = new RichTextLines(6, CALCULATION_WIDTH - 24);
+    const lines = new RichTextLines(6, CALCULATION_WIDTH - 24, common.calculationHeadingStringProperty);
     Multilink.multilinkAny(
       [
         model.phaseProperty,
@@ -147,7 +147,9 @@ export class SpecificHeatScreenView extends ScreenView {
         strings.balancePatternStringProperty,
         strings.balancedNoteStringProperty,
         strings.lossNoteStringProperty,
+        strings.gainNoteStringProperty,
         strings.flowingPatternStringProperty,
+        strings.flowingBackPatternStringProperty,
         strings.equilibriumPatternStringProperty,
         common.startPromptStringProperty,
       ],
@@ -199,19 +201,27 @@ export class SpecificHeatScreenView extends ScreenView {
         const sum = sampleHeat + waterHeat;
         texts.push(
           StringUtils.fillIn(strings.balancePatternStringProperty.value, { sum: formatJoules(sum) }),
-          Math.abs(sum) < 1 ? strings.balancedNoteStringProperty.value : strings.lossNoteStringProperty.value,
+          // A cup colder than the room gains heat from it, so the sum can have either sign.
+          (Math.abs(sum) < 1
+            ? strings.balancedNoteStringProperty
+            : sum < 0
+              ? strings.lossNoteStringProperty
+              : strings.gainNoteStringProperty
+          ).value,
         );
         const settled =
           Math.abs(model.sampleTemperatureProperty.value - model.waterTemperatureProperty.value) <
           EQUILIBRIUM_TOLERANCE;
+        const heatFlow = model.heatFlowProperty.value;
         texts.push(
           settled
             ? StringUtils.fillIn(strings.equilibriumPatternStringProperty.value, {
                 value: fixed(model.waterTemperatureProperty.value, SPECIFIC_HEAT_SCREEN_VIEW_SETTINGS.FIXED_DECIMALS),
               })
-            : StringUtils.fillIn(strings.flowingPatternStringProperty.value, {
-                value: fixed(model.heatFlowProperty.value, 1),
-              }),
+            : StringUtils.fillIn(
+                (heatFlow < 0 ? strings.flowingBackPatternStringProperty : strings.flowingPatternStringProperty).value,
+                { value: fixed(Math.abs(heatFlow), 1) },
+              ),
         );
         lines.setLines(texts, [
           undefined,
@@ -296,8 +306,14 @@ export class SpecificHeatScreenView extends ScreenView {
           name: names[`${sample.metal}StringProperty`].value,
           c: fixed(sample.specificHeat, SPECIFIC_HEAT_SCREEN_VIEW_SETTINGS.SPECIFIC_HEAT_FIXED_DECIMALS),
         });
+        revealedText.accessibleParagraph = revealedText.string;
       },
     );
+    model.revealProperty.lazyLink((reveal) => {
+      if (reveal) {
+        this.addAccessibleResponse(revealedText.string);
+      }
+    });
     const samplePanel = new CalorimetryLabPanel(
       new VBox({
         align: "left",
@@ -356,12 +372,8 @@ export class SpecificHeatScreenView extends ScreenView {
     });
 
     // Announce thermal equilibrium once per trial.
-    const settledProperty = new DerivedProperty(
-      [model.phaseProperty, model.sampleTemperatureProperty, model.waterTemperatureProperty],
-      (phase, sampleT, waterT) => phase === "running" && Math.abs(sampleT - waterT) < EQUILIBRIUM_TOLERANCE,
-    );
-    settledProperty.lazyLink((settled) => {
-      if (settled) {
+    model.equilibriumReachedProperty.lazyLink((reached) => {
+      if (reached) {
         this.addAccessibleResponse(
           StringUtils.fillIn(a11y.responses.equilibriumPatternStringProperty.value, {
             value: fixed(model.waterTemperatureProperty.value, 1),
@@ -393,7 +405,9 @@ export class SpecificHeatScreenView extends ScreenView {
           dropButton,
           newTrialButton,
           revealCheckbox,
+          revealedText,
           calculationCheckbox,
+          calculationPanel,
           timeControl,
           resetAllButton,
         ],

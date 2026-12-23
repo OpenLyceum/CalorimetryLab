@@ -5,7 +5,8 @@
  * solution is one thermal body, C = m(solution)·c(water), plus the cup's own heat capacity when
  * the calorimeter is not ideal. After mixing, the reaction runs to completion with first-order
  * kinetics, ξ(t) = ξ_max(1 − e^(−t/τ)), and releases −ΔH per mole into the solution. A non-ideal
- * cup also leaks heat to the room, so its temperature peaks and then drifts; the drift line,
+ * cup also leaks heat to the room, so its temperature peaks and then drifts (or, when the room lies
+ * beyond the final temperature, drifts on the same way with no peak at all); the drift line,
  * extrapolated back to the moment of mixing, recovers the ΔT an instant reaction would give.
  *
  * Mix is refused while `setupProblemProperty` says the setup would leave the liquid range or
@@ -28,6 +29,7 @@ import {
   CUP_ROOM_CONDUCTANCE,
   DISSOLVING_VOLUME_DEFAULT,
   DISSOLVING_VOLUME_RANGE,
+  EXTRAPOLATION_SETTINGS,
   INITIAL_TEMPERATURE_RANGE,
   METAL_MASS_DEFAULT,
   METAL_MASS_RANGE,
@@ -57,6 +59,9 @@ import {
   setupProblem,
   solutionMass,
 } from "./CoffeeCupReactions.js";
+
+/** Elapsed time accumulates frame steps, so the end of the reaction allows for round-off (s). */
+const PEAK_TIME_TOLERANCE: number = EXTRAPOLATION_SETTINGS.TIME_TOLERANCE;
 
 export class CoffeeCupModel implements TModel {
   public readonly reactionProperty = new Property<CoffeeCupReaction>(COFFEE_CUP_REACTIONS.hclNaoh);
@@ -88,7 +93,10 @@ export class CoffeeCupModel implements TModel {
   public readonly phaseProperty = new Property<ExperimentPhase>("ready");
   public readonly temperatureProperty = new NumberProperty(ROOM_TEMPERATURE, { units: "°C" });
 
-  /** Temperature furthest from the start so far (°C). */
+  /**
+   * Temperature furthest from the start, in the direction of the reaction, up to the end of the
+   * reaction (`driftStartTime`); it is frozen from then on (°C).
+   */
   public readonly peakTemperatureProperty = new NumberProperty(ROOM_TEMPERATURE, { units: "°C" });
 
   /** Time since mixing (s). */
@@ -223,9 +231,24 @@ export class CoffeeCupModel implements TModel {
 
   /** Runs the trial for `simDt` simulated seconds. */
   public run(simDt: number): void {
+    const trial = this.trialProperty.value;
+    if (!trial || simDt <= 0) {
+      return;
+    }
+    // Stop at the end of the reaction on the way, so the peak does not depend on the frame length.
+    const toDrift = driftStartTime(trial.reaction) - this.elapsedTimeProperty.value;
+    if (toDrift > 0 && toDrift < simDt) {
+      this.integrate(toDrift);
+      this.integrate(simDt - toDrift);
+    } else {
+      this.integrate(simDt);
+    }
+  }
+
+  private integrate(simDt: number): void {
     const network = this.network;
     const trial = this.trialProperty.value;
-    if (!(network && trial) || simDt <= 0) {
+    if (!(network && trial)) {
       return;
     }
     const tau = trial.reaction.timeConstant;
@@ -249,11 +272,14 @@ export class CoffeeCupModel implements TModel {
     }
     const temperature = network.getTemperature(0);
     this.temperatureProperty.value = temperature;
-    // Room drift can cross the initial temperature; it must not replace the opposite reaction peak.
-    this.peakTemperatureProperty.value =
-      trial.reaction.enthalpy > 0
-        ? Math.min(this.peakTemperatureProperty.value, temperature)
-        : Math.max(this.peakTemperatureProperty.value, temperature);
+    // Room drift can cross the initial temperature, or carry on the reaction's way with no turning
+    // point; neither may move the peak once the reaction is over.
+    if (this.elapsedTimeProperty.value <= driftStartTime(trial.reaction) + PEAK_TIME_TOLERANCE) {
+      this.peakTemperatureProperty.value =
+        trial.reaction.enthalpy > 0
+          ? Math.min(this.peakTemperatureProperty.value, temperature)
+          : Math.max(this.peakTemperatureProperty.value, temperature);
+    }
     this.record.record(this.elapsedTimeProperty.value, [temperature]);
     // Once fitted, the line is a finished measurement: later drift and record thinning leave it be.
     if (!this.driftLineProperty.value) {

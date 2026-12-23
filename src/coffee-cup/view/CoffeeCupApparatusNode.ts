@@ -15,7 +15,7 @@ import { Shape } from "scenerystack/kite";
 import { Circle, Node, Path, Rectangle, RichText } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
 import CalorimetryLabColors from "../../CalorimetryLabColors.js";
-import { FONT_SIZE } from "../../CalorimetryLabConstants.js";
+import { FONT_SIZE, SOLUTION_TEMPERATURE_RANGE } from "../../CalorimetryLabConstants.js";
 import { FoamCupNode } from "../../common/view/FoamCupNode.js";
 import { liquidTint } from "../../common/view/liquidTint.js";
 import { ThermometerReadoutNode } from "../../common/view/ThermometerReadoutNode.js";
@@ -89,8 +89,9 @@ export class CoffeeCupApparatusNode extends Node {
       y: CUP_TOP,
     });
     const thermometer = new ThermometerReadoutNode(model.temperatureProperty, {
-      minTemperature: 0,
-      maxTemperature: 50,
+      minTemperature: SOLUTION_TEMPERATURE_RANGE.min,
+      maxTemperature: SOLUTION_TEMPERATURE_RANGE.max,
+      divisions: SOLUTION_TEMPERATURE_RANGE.getLength() / COFFEE_CUP_APPARATUS_NODE_SETTINGS.THERMOMETER_DIVISION,
       decimals: 2,
       tubeHeight: 140,
     });

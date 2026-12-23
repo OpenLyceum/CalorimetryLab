@@ -31,6 +31,9 @@ the puzzle and step controls. There is no thermal state on this screen.
 - **Coffee-cup peak follows the reaction direction.** Endothermic trials keep their minimum;
   exothermic trials keep their maximum. Choosing the largest absolute change from the start would
   let later room drift across that start overwrite the reaction's extremum and reverse ΔH's sign.
+  It freezes at `driftStartTime`: with the room beyond the final temperature the drift carries on
+  the reaction's way, so a running extremum would never stop growing. `run` splits a call that
+  crosses that time, so the reading does not depend on the frame length.
 - **Bomb measurements resolve long frames.** `BombCalorimeterModel.run` divides a call into
   simulated intervals no longer than `RECORD_INTERVAL` (0.5 s), updating the burn's exact extent
   and recording temperatures throughout. Fast mode at low frame rates therefore still supplies
@@ -52,11 +55,20 @@ coefficients through the sum. For display, `grossSum` separates min(left, right)
 remainder before `formatGrossSum` calls the view's strike callback. The view applies the
 current cancellation colour and strike markup only to the paired amount.
 
+`HessLawModel` links its puzzle listener before it creates the derived Properties. The listener
+defers `usedStepsProperty` while it resets the steps, so a new puzzle is never judged with the
+old steps. Keep that order: otherwise `solvedProperty` flickers true and gives the answer away.
+
 ## Accessibility
 
 `setupProblem` guards `mix()` even outside the UI. `describeSetupProblem` supplies the visible
 note, Mix help and ready summary so a disabled button has an explanation. Hess's Law
 announces the revised step equation and enthalpy, then the target enthalpy on success.
+`isChangingPuzzle` keeps the resets of a puzzle change silent.
+
+`RichTextLines` gives each calculation line a plain-text paragraph through `plainMarkup`, and
+hiding the panel hides them. `equilibriumReachedProperty` latches for the trial, since a leaky
+cup crosses the 0.05 °C tolerance repeatedly.
 
 ## Testing
 
@@ -66,7 +78,8 @@ announces the revised step equation and enthalpy, then the target enthalpy on su
 - `tests/coffee-cup/CoffeeCup.test.ts` exercises KNO₃ at saturation, rejected Mg trials,
   drift across the starting temperature and fit stability during long runs.
 - `tests/bomb/Bomb.test.ts` crosses the entire fit window in one call.
-  `tests/browser/review-regressions.spec.ts` saves the calibration in Fast mode with coarse frames.
+  `tests/browser/review-regressions.spec.ts` saves the calibration in Fast mode with coarse frames,
+  and checks the accessible calculation lines, step cards and announcements.
 - `tests/hess-law/ReactionEquation.test.ts` checks each intended solution.
   `tests/hess-law/grossSum.test.ts` compares the unstruck terms with the net equation for
   every combination of reversals and factors.

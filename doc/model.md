@@ -100,8 +100,11 @@ At constant pressure the reaction enthalpy is the negative of the heat taken up 
   q_cup); ΔH = q_rxn / n. A worked example: 50.0 mL of 1.00 M HCl plus 50.0 mL of 1.00 M NaOH
   gives 0.0500 mol in 100 g, so ΔT = 2792 J / 418.4 J/°C = 6.67 °C.
 - **Reaction peak.** The stored temperature is the minimum for an endothermic reaction and the
-  maximum for an exothermic reaction. Later drift past the initial temperature in the opposite
-  direction cannot replace this extremum or reverse the calculated reaction-heat sign.
+  maximum for an exothermic reaction, taken up to nine reaction time constants after mixing and
+  frozen from then on. Later drift, in either direction, cannot replace it or reverse the
+  calculated reaction-heat sign. When the room lies beyond the final temperature (NH₄NO₃ started
+  at 30 °C, say) the temperature has no turning point; the reading is then its value at the end of
+  the reaction, not corrected for the heat exchanged with the room.
 
 ### Setups the model covers
 
@@ -124,7 +127,12 @@ A leaky cup exchanges heat even while the reaction proceeds. The simulation fits
 line by least squares to 30 s of drift starting nine reaction time constants after mixing
 (27 s for neutralization, 135 s for magnesium). The fitted temperature at t = 0 estimates the
 temperature after instantaneous mixing. Until the fit is available the calculation uses the
-reaction peak. Room drift is exponential, so this correction is approximate. Moving the fit
+reaction peak. Room drift is exponential, and the cup also drifts while the reaction runs, so
+this correction is approximate. At the default amounts it stays within about 2 % of the accepted
+ΔH. The error grows as ΔT shrinks, the reaction slows or the start moves away from 22 °C: at the
+ends of the ranges it reaches about 13 % (0.05 g Mg in 25 mL of acid from 30 °C) and 10 % (1 g
+KNO₃ in 50 mL from 30 °C). A note under the calculation says so once the start is further from
+22 °C than a quarter of ΔT; the results without the note stay within 5 % at the range ends. Moving the fit
 window later would change the answer even for the same trial.
 
 ## Bomb calorimetry
@@ -162,14 +170,14 @@ Benzoic acid is also available in Measure as a calibration check.
 
 ## Hess's law
 
-Enthalpies of formation ΔHf° (kJ/mol, 25 °C) are from the NIST Chemistry WebBook, as in OpenStax
-*Chemistry 2e* Appendix G. Elements in their standard states are 0 by definition.
+Enthalpies of formation ΔHf° (kJ/mol, 25 °C) are from OpenStax *Chemistry 2e*, Appendix G,
+rounded to 0.1. Elements in their standard states are 0 by definition.
 
 | Species | ΔHf° | Species | ΔHf° |
 |---|---|---|---|
-| C(s, diamond) | +1.9 | C₂H₂(g) | +226.7 |
+| C(s, diamond) | +1.9 | C₂H₂(g) | +227.4 |
 | CO(g) | −110.5 | NO₂(g) | +33.2 |
-| CO₂(g) | −393.5 | N₂O₄(g) | +9.2 |
+| CO₂(g) | −393.5 | N₂O₄(g) | +11.1 |
 | H₂O(l) | −285.8 | SO₂(g) | −296.8 |
 | CH₄(g) | −74.6 | SO₃(g) | −395.7 |
 
@@ -181,8 +189,8 @@ to the precision shown. For example, methane combustion gives −890.5 kJ/mol.
 | Carbon monoxide | C + ½O₂ → CO | −110.5 | C combustion + reversed CO combustion |
 | Diamond | C(graphite) → C(diamond) | +1.9 | graphite combustion + reversed diamond combustion |
 | Methane | C + 2H₂ → CH₄ | −74.6 | C combustion + 2 × H₂ combustion + reversed CH₄ combustion |
-| Acetylene | 2C + H₂ → C₂H₂ | +226.7 | 2 × C combustion + H₂ combustion + reversed C₂H₂ combustion |
-| Dinitrogen tetroxide | 2NO₂ → N₂O₄ | −57.2 | 2 × reversed NO₂ formation + N₂O₄ formation |
+| Acetylene | 2C + H₂ → C₂H₂ | +227.4 | 2 × C combustion + H₂ combustion + reversed C₂H₂ combustion |
+| Dinitrogen tetroxide | 2NO₂ → N₂O₄ | −55.3 | 2 × reversed NO₂ formation + N₂O₄ formation |
 | Sulfur trioxide | S + 3/2 O₂ → SO₃ | −395.7 | S → SO₂ + ½ × (2SO₂ + O₂ → 2SO₃) |
 
 An equation is stored as signed coefficients, negative for reactants and positive for products.
@@ -211,8 +219,8 @@ reaction times describe the simulated apparatus.
 - `CoffeeCupReactions.ts` records the aqueous formation data used above and the Haifa Group
   potassium nitrate product catalogue values. No edition is recorded for the ionic data.
 - [NIST SRM 39j certificate](https://tsapps.nist.gov/srmext/certificates/39j.pdf) for benzoic acid,
-  [NIST Chemistry WebBook](https://webbook.nist.gov/chemistry/) for combustion and formation
-  enthalpies, and OpenStax *Chemistry 2e*, Appendix G for thermodynamic tables.
+  [NIST Chemistry WebBook](https://webbook.nist.gov/chemistry/) for combustion
+  enthalpies, and OpenStax *Chemistry 2e*, Appendix G for enthalpies of formation.
 
 The tables were checked into the simulation on 2026-10-29. To refresh, compare the entries in
 `Samples.ts`, `CoffeeCupReactions.ts`, `Fuels.ts` and `Species.ts` with the same phases and

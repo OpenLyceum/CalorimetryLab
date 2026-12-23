@@ -53,7 +53,9 @@
     "balancePattern": "q<sub>sample</sub> + q<sub>water</sub> = {{sum}} J",
     "balancedNote": "The heat the sample loses is the heat the water gains.",
     "lossNote": "The rest has leaked out of the cup to the room.",
+    "gainNote": "The extra heat has leaked into the cup from the room.",
     "flowingPattern": "Heat flows from the sample to the water at {{value}} W.",
+    "flowingBackPattern": "Heat flows from the water to the sample at {{value}} W.",
     "equilibriumPattern": "Thermal equilibrium at {{value}} °C.",
     "names": {
       "aluminum": "Aluminum",
@@ -89,6 +91,7 @@
     "limitingMetal": "Mg is limiting",
     "limitingBoth": "neither is in excess",
     "limitingSolid": "all of it dissolves",
+    "roomSkewPattern": "Room heat can skew so small a ΔT: start nearer {{room}} °C or use more reactant.",
     "temperatureProblemPattern": "This mix would reach {{temperature}} °C, outside the {{min}} to {{max}} °C the model covers (liquid water, no boiling off). Change the amounts or the starting temperature.",
     "solubilityProblemPattern": "Too much solid: at {{temperature}} °C only {{solubility}} g of {{species}} dissolves in 100 g of water, and this needs {{amount}} g. Use less solid, more water or a warmer start.",
     "names": {
@@ -109,6 +112,7 @@
     "sampleMass": "Sample mass",
     "calorimeterConstant": "Your C<sub>cal</sub>",
     "calorimeterConstantName": "Your calorimeter constant",
+    "calorimeterConstantReadoutPattern": "Your C<sub>cal</sub> = {{value}} kJ/°C",
     "ignite": "Ignite",
     "useCalibration": "Use This C_cal",
     "calibrationNote": "Calibrate burns benzoic acid, whose energy of combustion is known: 26.434 kJ/g.",
@@ -228,6 +232,7 @@
       "currentDetailsPattern": "Target: {{target}}. The steps add up to {{sum}}, with ΔH {{value}} kilojoules. {{verdict}}",
       "factorGroupPattern": "Factor for step {{number}}",
       "reversePattern": "Reverse step {{number}}",
+      "stepDetailsPattern": "Step {{number}}: {{equation}}, delta H {{value}} kilojoules.",
       "responses": {
         "solvedPattern": "Solved. Delta H of the target is {{value}} kilojoules.",
         "stepPattern": "Step {{number}} is now {{equation}}, delta H {{value}} kilojoules."

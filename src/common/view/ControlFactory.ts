@@ -154,6 +154,8 @@ export function numberControl(
   return new NumberControl(title, property, range, {
     ...CALORIMETRY_LAB_NUMBER_CONTROL_OPTIONS,
     delta: choice.delta,
+    // Titles can carry markup, such as C<sub>cal</sub>.
+    useRichText: true,
     titleNodeOptions: {
       font: CONTROL_FONT,
       fill: CalorimetryLabColors.textColorProperty,

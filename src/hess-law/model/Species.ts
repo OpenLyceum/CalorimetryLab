@@ -2,8 +2,8 @@
  * Species.ts
  *
  * Every substance in the Hess's-law puzzles, with its formula (RichText markup and plain Unicode
- * for screen readers) and its standard enthalpy of formation ΔHf° at 25 °C in kJ/mol (NIST
- * Chemistry WebBook, as in OpenStax Chemistry 2e Appendix G). Elements in their standard states
+ * for screen readers) and its standard enthalpy of formation ΔHf° at 25 °C in kJ/mol (OpenStax
+ * Chemistry 2e, Appendix G, rounded to 0.1). Elements in their standard states
  * have ΔHf° = 0 by definition; diamond is not the standard state of carbon.
  */
 
@@ -49,10 +49,10 @@ export const SPECIES: Readonly<Record<SpeciesId, Species>> = {
   H2: species("H2", "H<sub>2</sub>(g)", "H₂(g)", 0),
   H2O: species("H2O", "H<sub>2</sub>O(l)", "H₂O(l)", -285.8),
   CH4: species("CH4", "CH<sub>4</sub>(g)", "CH₄(g)", -74.6),
-  C2H2: species("C2H2", "C<sub>2</sub>H<sub>2</sub>(g)", "C₂H₂(g)", 226.7),
+  C2H2: species("C2H2", "C<sub>2</sub>H<sub>2</sub>(g)", "C₂H₂(g)", 227.4),
   N2: species("N2", "N<sub>2</sub>(g)", "N₂(g)", 0),
   NO2: species("NO2", "NO<sub>2</sub>(g)", "NO₂(g)", 33.2),
-  N2O4: species("N2O4", "N<sub>2</sub>O<sub>4</sub>(g)", "N₂O₄(g)", 9.2),
+  N2O4: species("N2O4", "N<sub>2</sub>O<sub>4</sub>(g)", "N₂O₄(g)", 11.1),
   S: species("S", "S(s)", "S(s)", 0),
   SO2: species("SO2", "SO<sub>2</sub>(g)", "SO₂(g)", -296.8),
   SO3: species("SO3", "SO<sub>3</sub>(g)", "SO₃(g)", -395.7),

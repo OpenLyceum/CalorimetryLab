@@ -67,6 +67,39 @@ describe("SpecificHeatModel", () => {
     expect(model.sampleHeatProperty.value + model.waterHeatProperty.value).toBeLessThan(-10);
   });
 
+  it("reaches equilibrium once per trial, even when a leaky cold cup warms through it again", () => {
+    const model = new SpecificHeatModel();
+    model.waterInitialTemperatureProperty.value = 10;
+    model.insulatedProperty.value = false;
+    let reached = 0;
+    let sampleWasColder = false;
+    model.equilibriumReachedProperty.lazyLink((value) => {
+      reached += value ? 1 : 0;
+    });
+    model.drop();
+    for (let i = 0; i < 1500; i++) {
+      model.advance(0.05);
+      sampleWasColder ||= model.heatFlowProperty.value < -0.05;
+    }
+    // The room warms the water, which then warms the sample, and the cup has gained heat overall.
+    expect(sampleWasColder).toBe(true);
+    expect(model.sampleHeatProperty.value + model.waterHeatProperty.value).toBeGreaterThan(100);
+    expect(reached).toBe(1);
+    model.newTrial();
+    expect(model.equilibriumReachedProperty.value).toBe(false);
+    model.drop();
+    runFor(model, 300);
+    expect(reached).toBe(2);
+  });
+
+  it("hides the next unknown when the sample changes", () => {
+    const model = new SpecificHeatModel();
+    model.sampleProperty.value = SAMPLES.unknownA;
+    model.revealProperty.value = true;
+    model.sampleProperty.value = SAMPLES.unknownB;
+    expect(model.revealProperty.value).toBe(false);
+  });
+
   it("returns to the setup on New Trial", () => {
     const model = new SpecificHeatModel();
     model.drop();
